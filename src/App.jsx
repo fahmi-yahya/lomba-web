@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
+
 import './App.css'
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Index from './view';
@@ -12,11 +11,13 @@ function App() {
 
   return (
     <>
+      
+      {/* <img src="/logo.png" className="logo" alt="Nusantara Wild Logo" /> */}
       <Router>
         <Routes>
           <Route path="/" element={<Index />} />
-          <Route path="/pulau/:slug" element={<PulauDetail />} />
-          <Route path="/pulau/:slug/:jenis/:id" element={<SpesiesDetail />} />
+          <Route path="/islands/:slug" element={<PulauDetail />} />
+          <Route path="/flora-fauna/:id" element={<SpesiesDetail />} />
         </Routes>
       </Router>
     </>

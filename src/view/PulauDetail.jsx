@@ -1,33 +1,49 @@
-import { useState, useEffect, useRef } from "react";
-import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
-import pulauData from "../data-ini-le/pulauData";
+import { useState, useEffect } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import axios from "axios";
+import { URL_API } from "../config";
 
 export default function PulauDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("fauna");
+  const [data, setData] = useState(null);
+  const [flora, setFlora] = useState([]);
+  const [fauna, setFauna] = useState([]);
 
-  const pulau = pulauData[slug];
-
+  // 1. Fetch Data Detail Pulau
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    setActiveTab("fauna");
+    if (!slug) return;
+    axios
+      .get(`${URL_API}/islands/${slug}`)
+      .then((res) => setData(res.data.data)
+      )
+      .catch((err) => console.error(err));
+  
+      
   }, [slug]);
 
-  console.log(pulau.link);
-  
+  // 2. Fetch Flora & Fauna (Hanya yang sesuai dengan pulau ini)
+  useEffect(() => {
+    if (data && data.id) {
+      axios.get(`${URL_API}/flora-fauna`).then((res) => {
+        const allData = res.data.data;
+        setFlora(
+          allData.filter(
+            (item) => item.type === "flora" && item.island_id === data.id,
+          ),
+        );
+        setFauna(
+          allData.filter(
+            (item) => item.type === "fauna" && item.island_id === data.id,
+          ),
+        );
+      });
+    }
+  }, [data]);
 
-  if (!pulau) {
-    return (
-      <div style={{ textAlign: "center", padding: "100px 20px" }}>
-        <h2>Pulau tidak ditemukan</h2>
-        <button className="btn-gold" onClick={() => navigate("/")}>
-          ← Kembali ke Beranda
-        </button>
-      </div>
-    );
-  }
+  if (!data) return <div className="loading">Memuat data pulau...</div>;
 
   return (
     <>
@@ -35,90 +51,24 @@ export default function PulauDetail() {
 
       {/* ── HERO ── */}
       <div className="detail-hero">
-        <img src={pulau.img} alt={pulau.nama} />
+        <img
+          src={`https://biodiversity.human.my.id${data.thumbnail_url}`}
+          alt={data.name}
+        />
         <div className="detail-hero-overlay">
-          <p className="detail-pulau-label">{pulau.label}</p>
-          <h1 className="detail-title">{pulau.nama}</h1>
-          <p className="detail-sub">{pulau.sub}</p>
+          {/* <p className="detail-pulau-label">{data.label}</p> */}
+          <h1 className="detail-title">{data.name}</h1>
+          <p className="detail-sub">{data.short_description}</p>
         </div>
       </div>
 
       <div className="detail-body">
         <div className="detail-sec">
           <p className="section-label">Tentang</p>
-          <h2 className="section-title">Mengenal Pulau {pulau.nama}</h2>
-          <p className="detail-desc">{pulau.desc}</p>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-start",
-              gap: "10px",
-              position: "relative",
-              right: "60px",
-              top: "30px",
-            }}
-          >
-            <p
-              style={{
-                position: "absolute",
-                color: "#c8a96e",
-                right: "87%",
-                top: "120%",
-              }}
-            >
-              Sumber:
-            </p>
-            <div style={{ gap: "10px", position: "relative", right: "40px" }}>
-              <span
-                className={`spesies-status status-nb`}
-                style={{ position: "relative", top: "100%", left: "190px" }}
-              >
-                {" "}
-                <Link
-                  to={pulau.link}
-                  style={{ color: "#f4f4f4", textDecoration: "none" }}
-                >
-                  {pulau.sumber}
-                </Link>{" "}
-              </span>
-              <span
-                className={`spesies-status status-nb`}
-                style={{ position: "relative", top: "100%", left: "190px" }}
-              >
-                {" "}
-                <Link
-                  to={pulau.link}
-                  style={{ color: "#f4f4f4", textDecoration: "none" }}
-                >
-                  {pulau.sumber}
-                </Link>{" "}
-              </span>
-              <span
-                className={`spesies-status status-nb`}
-                style={{ position: "relative", top: "100%", left: "190px" }}
-              >
-                {" "}
-                <Link
-                  to={pulau.link}
-                  style={{ color: "#f4f4f4", textDecoration: "none" }}
-                >
-                  {pulau.sumber}
-                </Link>{" "}
-              </span>
-              <span
-                className={`spesies-status status-nb`}
-                style={{ position: "relative", top: "100%", left: "190px" }}
-              >
-                {" "}
-                <Link
-                  to={pulau.link}
-                  style={{ color: "#f4f4f4", textDecoration: "none" }}
-                >
-                  {pulau.sumber}
-                </Link>{" "}
-              </span>
-            </div>
-          </div>
+          <h2 className="section-title">Mengenal Pulau {data.slug}</h2>
+          <p style={{ position: "relative", top: "20px" }}>
+            {data.detail_information}
+          </p>
         </div>
 
         <div className="detail-sec">
@@ -129,71 +79,21 @@ export default function PulauDetail() {
             Berbicara
           </h2>
           <div className="fakta-grid">
-            {pulau.fakta.map((f, i) => (
-              <div className="fakta-card" key={i}>
-                <div className="fakta-icon">{f.icon}</div>
-                <div className="fakta-nilai">{f.nilai}</div>
-                <div className="fakta-label">{f.label}</div>
+            <div className="fakta-card">
+              <div className="fakta-nilai">
+                {data.area_sq_km.toLocaleString("id-ID")}Km
               </div>
-            ))}
-            <div
-              style={{
-                display: "flex",
-
-                gap: "10px",
-                position: "relative",
-                right: "1px",
-                top: "30px",
-              }}
-            >
-              <p
-                style={{
-                  position: "absolute",
-                  color: "#c8a96e",
-                  right: "87%",
-                  top: "120%",
-                }}
-              >
-                Sumber:
-              </p>
-              <div style={{ gap: "10px", position: "relative", right: "140px" }}>
-                <span
-                  className={`spesies-status status-nb`}
-                  style={{ position: "relative", top: "100%", left: "190px" }}
-                >
-                  {" "}
-                  <Link
-                    to={pulau.link}
-                    style={{ color: "#f4f4f4", textDecoration: "none" }}
-                  >
-                    {pulau.sumber}
-                  </Link>{" "}
-                </span>
-                <span
-                  className={`spesies-status status-nb`}
-                  style={{ position: "relative", top: "100%", left: "190px" }}
-                >
-                  {" "}
-                  <Link
-                    to={pulau.link}
-                    style={{ color: "#f4f4f4", textDecoration: "none" }}
-                  >
-                    {pulau.sumber}
-                  </Link>{" "}
-                </span>
-                <span
-                  className={`spesies-status status-nb`}
-                  style={{ position: "relative", top: "100%", left: "190px" }}
-                >
-                  {" "}
-                  <Link
-                    to={pulau.link}
-                    style={{ color: "#f4f4f4", textDecoration: "none" }}
-                  >
-                    {pulau.sumber}
-                  </Link>{" "}
-                </span>
+              <div className="fakta-label">Luas Wilayah</div>
+            </div>
+            <div className="fakta-card">
+              <div className="fakta-nilai">
+                {data.human_population.toLocaleString("id-ID")}
               </div>
+              <div className="fakta-label">Populasi Manusia</div>
+            </div>
+            <div className="fakta-card">
+              <div className="fakta-nilai">{data.highest_peak}</div>
+              <div className="fakta-label">Gunung Tertinggi</div>
             </div>
           </div>
         </div>
@@ -218,30 +118,28 @@ export default function PulauDetail() {
           {/* FAUNA TAB */}
           {activeTab === "fauna" && (
             <div className="spesies-grid">
-              {pulau.fauna.map((f) => (
-                <div
-                  key={f.id}
-                  className="spesies-card"
-                  onClick={() => navigate(`/pulau/${slug}/fauna/${f.id}`)}
+              {fauna.map((f) => (
+                <Link
+                  to={`/flora-fauna/${f.id}`}
+                  style={{ textDecoration: "none" }}
                 >
-                  <img
-                    className="spesies-img"
-                    src={f.img}
-                    alt={f.nama}
-                    onError={(e) =>
-                      (e.target.src = "https://picsum.photos/400/300")
-                    }
-                  />
-                  <div className="spesies-info">
-                    <div className="spesies-tag">{f.tag}</div>
-                    <div className="spesies-name">{f.nama}</div>
-                    <div className="spesies-latin">{f.latin}</div>
-                    <span className={`spesies-status ${f.status}`}>
-                      ⚠ {f.statusTeks}
-                    </span>
-                    <div className="sp-arrow">↗</div>
+                  <div
+                    key={f.id}
+                    className="spesies-card"
+                    onClick={() => navigate(`/flora-fauna/${f.id}`)}
+                  >
+                    <img
+                      className="spesies-img"
+                      src={`https://biodiversity.human.my.id${f.thumbnail_url}`}
+                      alt={f.name}
+                    />
+                    <div className="spesies-info">
+                      <div className="spesies-tag">{f.conservation_status}</div>
+                      <div className="spesies-name">{f.local_name}</div>
+                      <div className="spesies-latin">{f.scientific_name}</div>
+                    </div>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           )}
@@ -249,23 +147,22 @@ export default function PulauDetail() {
           {/* FLORA TAB */}
           {activeTab === "flora" && (
             <div className="spesies-grid">
-              {pulau.flora.map((f) => (
+              {flora.map((f) => (
                 <div
                   key={f.id}
-                  className="flora-card"
-                  onClick={() => navigate(`/pulau/${slug}/flora/${f.id}`)}
+                  className="spesies-card"
+                  onClick={() => navigate(`/flora-fauna/${f.id}`)}
                 >
-                  <div className="flora-banner" style={{ background: f.warna }}>
-                    {f.emoji}
-                  </div>
-                  <div className="flora-info">
-                    <div className="flora-tag">{f.tag}</div>
-                    <div className="flora-name">{f.nama}</div>
-                    <div className="flora-latin">{f.latin}</div>
-                    <p className="flora-desc-short">
-                      {f.desc.substring(0, 90)}...
-                    </p>
-                    <div className="sp-arrow">↗</div>
+                  <img
+                    className="spesies-img"
+                    src={`https://biodiversity.human.my.id${f.thumbnail_url}`}
+                    alt={f.name}
+                  />
+                  <div className="spesies-info">
+                    <div className="spesies-tag">{f.conservation_status}</div>{" "}
+                    {/* ✅ Fix 3 */}
+                    <div className="spesies-name">{f.local_name}</div>
+                    <div className="spesies-latin">{f.scientific_name}</div>
                   </div>
                 </div>
               ))}

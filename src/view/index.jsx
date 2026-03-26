@@ -1,16 +1,15 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import pulauData from "../data-ini-le/pulauData";
-import { useEffect, useRef } from "react";
-import bg from "../img/bg.jpeg"
+import { useEffect, useRef, useState } from "react";
+import bg from "./bg.jpeg";
 import { Dna, FileStack, Fish, TreeDeciduous, Trees } from "lucide-react";
 import Navbar from "../components/Navbar";
 import axios from "axios";
-import {URL_API} from "../config"
+import { URL_API } from "../config";
 
 function Index() {
   const navigate = useNavigate();
+  const [data, setData] = useState([]);
 
-  // Scroll reveal
   useEffect(() => {
     const reveals = document.querySelectorAll(".reveal");
     const observer = new IntersectionObserver(
@@ -28,19 +27,29 @@ function Index() {
     return () => observer.disconnect();
   }, []);
 
-  const pulauList = Object.entries(pulauData);
 
-useEffect(()=>{
-      const endpoints = `${URL_API}/islands`;
-      console.log(endpoints);
-},[])
+
+  useEffect(() => {
+    async function fecth() {
+      try {
+        const response = await axios.get(
+          "https://biodiversity.human.my.id/api/v1/islands ",
+        );
+        console.log(response.data.data);
+        setData(response.data.data);
+      } catch (error) {
+        console.log(error);
+      }
+    }
+    fecth();
+  }, []);
 
   return (
     <>
       {/* <div className="apa">ㅤ</div> */}
       <Navbar />
 
-      <section className="hero">
+      <section className="hero" id="hero">
         <div className="hero-bg">
           <img src={bg} alt="" />
         </div>
@@ -61,58 +70,18 @@ useEffect(()=>{
         <div className="hero-stats">
           <div className="hero-stat">
             <div className="hero-stat-icon">
-              <Trees />
+              <Trees color="#f4f4f4" />
             </div>
             <p>Indonesia menyimpan 10% hutan tropis yang tersisa di bumi</p>
           </div>
           <div className="hero-stat">
             <div className="hero-stat-icon">
-              <Fish />
+              <Fish color="#f4f4f4" />
             </div>
             <p>76% spesies karang global ada di perairan Indonesia</p>
           </div>
         </div>
         <span className="hero-scroll">Gulir</span>
-
-        <span
-          className={`spesies-status status-nb`}
-          style={{
-            zIndex: "2",
-            width: "120px",
-            position: "absolute",
-            top: "92%",
-            fontSize: "14px",
-          }}
-        >
-          <Link
-            to={
-              "https://digitani.ipb.ac.id/indonesia-sebagai-pemilik-hutan-hujan-tropis-terbesar/#:~:text=Berdasarkan%20data%20dari%20Kementerian%20Lingkungan%20Hidup%20dan%20Kehutanan,dan%20sekitar%2010%25%20dari%20luas%20hutan%20tropis%20dunia."
-            }
-            style={{ color: "#f4f4f4", textDecoration: "none" }}
-          >
-            digitani.ipb.ac.id
-          </Link>{" "}
-        </span>
-        <span
-          className={`spesies-status status-nb`}
-          style={{
-            zIndex: "2",
-            width: "90px",
-            position: "absolute",
-            top: "92%",
-            left: "200px",
-            fontSize: "14px",
-          }}
-        >
-          <Link
-            to={
-              "https://darilaut.id/berita/sebagian-besar-spesies-karang-dunia-ada-di-indonesia#:~:text=Peneliti%20Pusat%20Penelitian%20Oceanografi%20Lembaga%20Ilmu%20Pengetahuan%20Indonesia,69%25%20dan%2076%25%20spesies%20karang%20di%20seluruh%20dunia."
-            }
-            style={{ color: "#f4f4f4", textDecoration: "none" }}
-          >
-            darilaut.id
-          </Link>{" "}
-        </span>
       </section>
 
       {/* ── PULAU GRID ── */}
@@ -135,24 +104,29 @@ useEffect(()=>{
         </div>
 
         <div className="pulau-grid reveal">
-          {pulauList.map(([slug, pulau], idx) => (
-            <div
-              key={slug}
-              className="pulau-card"
-              onClick={() => navigate(`/pulau/${slug}`)}
+          {data.map((pulau, idx) => (
+            <Link
+              key={pulau.slug}
+              to={`/islands/${pulau.slug}`}
+              // ✅ Card pertama dapat class khusus
+              className={
+                idx === 0 ? "pulau-card-link featured" : "pulau-card-link"
+              }
             >
-              <img src={pulau.img} alt={pulau.nama} />
-              <div className="pulau-card-overlay">
-                <div className="pulau-card-name">{pulau.nama}</div>
-                <div className="pulau-card-sub">{pulau.label}</div>
-                <div className="pulau-card-fauna">
-                  {pulau.previewFauna.map((f) => (
-                    <span key={f}>{f}</span>
-                  ))}
+              <div className="pulau-card">
+                <img
+                  src={`https://biodiversity.human.my.id${pulau.thumbnail_url}`}
+                  alt={pulau.name}
+                />
+                <div className="pulau-card-overlay">
+                  <div className="pulau-card-name">{pulau.name}</div>
+                  <div className="pulau-card-sub">
+                    {pulau.short_description}
+                  </div>
                 </div>
+                <div className="pulau-card-btn">↗</div>
               </div>
-              <div className="pulau-card-btn">↗</div>
-            </div>
+            </Link>
           ))}
         </div>
       </section>
@@ -235,9 +209,9 @@ useEffect(()=>{
           <div className="footer-col">
             <h5>Pulau</h5>
             <ul>
-              {pulauList.map(([slug, pulau]) => (
-                <li key={slug}>
-                  <a onClick={() => navigate(`/pulau/${slug}`)}>{pulau.nama}</a>
+              {data.map((p) => (
+                <li key={p.slug}>
+                  <a onClick={() => navigate(`/islands/${p.slug}`)}>{p.name}</a>
                 </li>
               ))}
             </ul>
@@ -273,4 +247,4 @@ useEffect(()=>{
   );
 }
 
-export default Index
+export default Index;

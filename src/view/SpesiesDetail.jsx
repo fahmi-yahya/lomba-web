@@ -1,253 +1,133 @@
-import { useEffect, useRef } from "react";
-import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
-import pulauData from "../data-ini-le/pulauData";
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import axios from "axios";
+import { URL_API } from "../config";
 import Navbar from "../components/Navbar";
 
 export default function SpesiesDetail() {
-  const { slug, jenis, id } = useParams();
+  const { slug, id } = useParams();
   const navigate = useNavigate();
 
-  const pulau = pulauData[slug];
-  const list = jenis === "fauna" ? pulau?.fauna : pulau?.flora;
-  const sp = list?.find((x) => x.id === id);
+  const [sp, setSp] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchDetail = async () => {
+      try {
+        setLoading(true);
+        const response = await axios.get(`${URL_API}/flora-fauna/${id}`);
+        const allData = response.data.data;
+        console.log(allData);
+        
+        setSp(allData);
+      } catch (error) {
+        console.error("Gagal mengambil data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchDetail();
+  }, [id]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [id]);
 
-  if (!pulau || !sp) {
+  if (loading)
+    return <div className="loading-screen">Menjelajahi BioNusantara...</div>;
+
+  if (!sp) {
     return (
       <div style={{ textAlign: "center", padding: "100px 20px" }}>
         <h2>Spesies tidak ditemukan</h2>
-        <button className="btn-gold" onClick={() => navigate(`/pulau/${slug}`)}>
+        {/* ✅ Fix 1: /pulau/ → /islands/ */}
+        <button className="btn-gold" onClick={() => navigate(`/islands/${slug}`)}>
           ← Kembali ke Pulau
         </button>
       </div>
     );
   }
 
-  const isFauna = jenis === "fauna";
-  const galleryItems = sp.gallery || [];
+  const isFauna = sp.type === "fauna";
 
   return (
     <>
       <Navbar />
 
       <div className="sp-hero">
-        {isFauna && sp.img ? (
-          <img src={sp.img} alt={sp.nama} />
+        {sp.thumbnail_url ? (
+          <img
+            src={`${`https://biodiversity.human.my.id${sp.thumbnail_url}`}`}
+            // alt={sp.local_name}
+          />
         ) : (
           <div
             className="sp-hero-emoji"
-            style={{ background: sp.warna || "#f5f0e8" }}
-          >
-            {sp.emoji}
-          </div>
+            style={{ background: "#f5f0e8" }}
+          ></div>
         )}
         <div className="sp-hero-overlay">
-          <button
-            className="sp-back"
-            onClick={() => navigate(`/pulau/${slug}`)}
-          >
-            ← Kembali ke Pulau {pulau.nama}
+          <button className="sp-back" onClick={() => navigate(`/`)}>
+            ← Kembali ke Eksplorasi
           </button>
-          <p className="sp-breadcrumb">
-            Pulau {pulau.nama} · {isFauna ? "Fauna Endemik" : "Flora Endemik"}
-          </p>
-          <h1 className="sp-title">{sp.nama}</h1>
-          <p className="sp-latin-hero">{sp.latin}</p>
+          <h1 className="sp-title">{sp.local_name}</h1>
+          <p className="sp-latin-hero">{sp.scientific_name}</p>
         </div>
       </div>
 
       <div className="sp-body">
-        {/* ── STATUS & INFO ── */}
         <div className="sp-sec">
-          <p className="section-label">{sp.tag}</p>
-          <h2 className="section-title">{sp.nama}</h2>
+          <p className="section-label">{sp.conservation_status}</p>
+          <h2 className="section-title">{sp.local_name}</h2>
 
           <div className="sp-status-bar">
-            <span className={`sp-badge ${sp.badgeCls || "sp-badge-gold"}`}>
-              {sp.badge || sp.statusTeks}
+            <span className="sp-badge sp-badge-gold">
+              {sp.conservation_status}
             </span>
-            <span className="sp-badge sp-badge-gold">Pulau {pulau.nama}</span>
-            <span className="sp-badge sp-badge-gold">{sp.tag}</span>
-            <div
-              style={{
-                display: "flex",
-
-                gap: "10px",
-                position: "relative",
-                right: "330px",
-                top: "240px",
-              }}
-            >
-              <p
-                style={{
-                  position: "absolute",
-                  color: "#c8a96e",
-                  right: "87%",
-                  top: "120%",
-                }}
-              >
-                Sumber:
-              </p>
-              <div
-                style={{
-                  gap: "10px",
-                  position: "relative",
-                  right: "140px",
-                  top: "5px",
-                }}
-              >
-                <span
-                  className={`spesies-status status-nb`}
-                  style={{ position: "relative", top: "100%", left: "190px" }}
-                >
-                  {" "}
-                  <Link
-                    to={pulau.link}
-                    style={{ color: "#f4f4f4", textDecoration: "none" }}
-                  >
-                    {pulau.sumber}
-                  </Link>{" "}
-                </span>
-                <span
-                  className={`spesies-status status-nb`}
-                  style={{ position: "relative", top: "100%", left: "190px" }}
-                >
-                  {" "}
-                  <Link
-                    to={pulau.link}
-                    style={{ color: "#f4f4f4", textDecoration: "none" }}
-                  >
-                    {pulau.sumber}
-                  </Link>{" "}
-                </span>
-                <span
-                  className={`spesies-status status-nb`}
-                  style={{ position: "relative", top: "100%", left: "190px" }}
-                >
-                  {" "}
-                  <Link
-                    to={pulau.link}
-                    style={{ color: "#f4f4f4", textDecoration: "none" }}
-                  >
-                    {pulau.sumber}
-                  </Link>{" "}
-                </span>
-              </div>
-            </div>
+            <span className="sp-badge sp-badge-gold">{sp.habitat}</span>
           </div>
 
           <div className="sp-info-grid">
-            {(sp.info || []).map((info, i) => (
-              <div className="sp-info-card" key={i}>
-                <div className="sp-info-lbl">{info.lbl}</div>
-                <div className="sp-info-val">{info.val}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ── DESKRIPSI & GALLERY ── */}
-        <div className="sp-sec sp-two-col">
-          <div>
-            <p className="section-label">Deskripsi</p>
-            <h2
-              className="section-title"
-              style={{ fontSize: "clamp(28px, 3vw, 42px)" }}
-            >
-              Mengenal
-              <br />
-              Lebih Dekat
-            </h2>
-            <p className="sp-desc">{sp.desc}</p>
-          </div>
-          <div></div>
-          <div
-            style={{
-              display: "flex",
-
-              gap: "10px",
-              position: "relative",
-              right: "10px",
-              top: "10px",
-            }}
-          >
-            <p
-              style={{
-                position: "absolute",
-                color: "#c8a96e",
-                right: "87%",
-                top: "120%",
-              }}
-            >
-              Sumber:
-            </p>
-            <div
-              style={{
-                gap: "10px",
-                position: "relative",
-                right: "100px",
-                top: "5px",
-              }}
-            >
-              <span
-                className={`spesies-status status-nb`}
-                style={{ position: "relative", top: "100%", left: "190px" }}
-              >
-                {" "}
-                <Link
-                  to={pulau.link}
-                  style={{ color: "#f4f4f4", textDecoration: "none" }}
-                >
-                  {pulau.sumber}
-                </Link>{" "}
-              </span>
-              <span
-                className={`spesies-status status-nb`}
-                style={{ position: "relative", top: "100%", left: "190px" }}
-              >
-                {" "}
-                <Link
-                  to={pulau.link}
-                  style={{ color: "#f4f4f4", textDecoration: "none" }}
-                >
-                  {pulau.sumber}
-                </Link>{" "}
-              </span>
-              <span
-                className={`spesies-status status-nb`}
-                style={{ position: "relative", top: "100%", left: "190px" }}
-              >
-                {" "}
-                <Link
-                  to={pulau.link}
-                  style={{ color: "#f4f4f4", textDecoration: "none" }}
-                >
-                  {pulau.sumber}
-                </Link>{" "}
-              </span>
+            <div className="sp-info-card">
+              <div className="sp-info-lbl">Tipe Makanan</div>
+              <div className="sp-info-val">{sp.diet}</div>
+            </div>
+            <div className="sp-info-card">
+              <div className="sp-info-lbl">Berat</div>
+              <div className="sp-info-val">{sp.weight}</div>
+            </div>
+            <div className="sp-info-card">
+              <div className="sp-info-lbl">Dimensi</div>
+              <div className="sp-info-val">{sp.dimensions}</div>
+            </div>
+            <div className="sp-info-card">
+              <div className="sp-info-lbl">Harapan Hidup</div>
+              <div className="sp-info-val">{sp.lifespan}</div>
             </div>
           </div>
         </div>
 
-        {/* ── ANCAMAN ── */}
-        {sp.ancaman?.length > 0 && (
+        <div className="sp-sec sp-two-col">
+          <div>
+            <p className="section-label">Deskripsi</p>
+            <h2 className="section-title">Mengenal Lebih Dekat</h2>
+            <p className="sp-desc" style={{ textAlign: "justify" }}>
+              {sp.detail_information}
+            </p>
+          </div>
+        </div>
+
+        {sp.threats?.length > 0 && (
           <div className="sp-sec">
             <p className="section-label">Ancaman</p>
-            <h2 className="section-title">
-              Faktor yang
-              <br />
-              Mengancam
-            </h2>
+            <h2 className="section-title">Faktor yang Mengancam</h2>
             <div className="sp-ancaman-list">
-              {sp.ancaman.map((a, i) => (
-                <div className="sp-ancaman-item" key={i}>
-                  <div className="sp-ancaman-icon">{a.icon}</div>
-                  <div className="sp-ancaman-text">
-                    <h5>{a.judul}</h5>
-                    <p>{a.desc}</p>
+              {sp.threats.map((t) => (
+                <div className="sp-ancaman-item" key={t.id}>
+                  <div className="sp-ancaman-icon"></div>
+                  <div className="sp-ancaman-text" style={{ width: "900px" }}>
+                    <h5>{t.title}</h5>
+                    <p>{t.description}</p>
                   </div>
                 </div>
               ))}
@@ -255,37 +135,40 @@ export default function SpesiesDetail() {
           </div>
         )}
 
-        {/* ── UPAYA KONSERVASI ── */}
-        {sp.upaya?.length > 0 && (
+        {sp.protections?.length > 0 && (
           <div className="sp-sec">
             <p className="section-label">Upaya Konservasi</p>
-            <h2 className="section-title">
-              Langkah
-              <br />
-              Perlindungan
-            </h2>
+            <h2 className="section-title">Langkah Perlindungan</h2>
             <div className="sp-upaya-grid">
-              {sp.upaya.map((u, i) => (
-                <div className="sp-upaya-card" key={i}>
-                  <div className="sp-upaya-icon">{u.icon}</div>
-                  <div className="sp-upaya-title">{u.judul}</div>
-                  <div className="sp-upaya-desc">{u.desc}</div>
+              {sp.protections.map((p) => (
+                <div className="sp-upaya-card" key={p.id}>
+                  <div className="sp-upaya-icon"></div>
+                  <div className="sp-upaya-title">{p.title}</div>
+                  <div className="sp-upaya-desc">{p.description}</div>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        <div className="detail-cta">
-          <button
-            className="btn-gold"
-            onClick={() => navigate(`/pulau/${slug}`)}
-          >
-            ← Kembali ke Pulau {pulau.nama}
-          </button>
+        <div className="sp-sec">
+          <p className="section-label">Sumber Referensi</p>
+          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+            {sp.references?.map((ref) => (
+              <a
+                key={ref.id}
+                href={ref.source_url}
+                target="_blank"
+                rel="noreferrer"
+                className="sp-badge sp-badge-gold"
+                style={{ textDecoration: "none" }}
+              >
+                {ref.source_name} ({ref.published_year})
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </>
   );
 }
-

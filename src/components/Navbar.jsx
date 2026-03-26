@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { Menu, X } from "lucide-react";
 
@@ -7,34 +7,37 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const navRef = useRef(null);
   const location = useLocation();
+  const navigate = useNavigate();
   const isHome = location.pathname === "/";
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 60);
-    };
+    const handleScroll = () => setScrolled(window.scrollY > 60);
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const toggleMenu = () => setIsOpen(!isOpen);
-
-  const scrollToSection = (id) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-      setIsOpen(false);
+  // ✅ Kalau sudah di Home → scroll langsung
+  // ✅ Kalau di halaman lain → navigate ke Home dulu, bawa ?scroll=sectionId
+  const handleNavClick = (id) => {
+    setIsOpen(false);
+    if (isHome) {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      navigate(`/?scroll=${id}`);
     }
   };
 
+  const toggleMenu = () => setIsOpen(!isOpen);
+
   return (
-    <nav 
-      ref={navRef} 
-      id="navbar" 
-      className={`${!isHome || scrolled ? "solid" : ""} ${isOpen ? "open" : ""}`}
+    <nav
+      ref={navRef}
+      id="navbar"
+      className={`${scrolled ? "solid" : ""} ${isOpen ? "open" : ""}`}
     >
       <Link to="/" className="logo" onClick={() => setIsOpen(false)}>
-        Nusantara<span style={{webkitTextStroke:"0.5px rgba(0,0,0,0.5)" }}>Wild</span>
+        Nusantara
+        <span style={{ WebkitTextStroke: "0.5px rgba(0,0,0,0.5)" }}>Wild</span>
       </Link>
 
       <div className="menu-icon" onClick={toggleMenu}>
@@ -42,27 +45,14 @@ export default function Navbar() {
       </div>
 
       <ul className={`nav-links ${isOpen ? "active" : ""}`}>
-        {isHome ? (
-          <>
-            <li>
-              <a onClick={() => scrollToSection("pulau-section")}>Beranda</a>
-            </li>
-            <li>
-              <a onClick={() => scrollToSection("pulau-section")}>Pulau</a>
-            </li>
-            <li>
-              <a onClick={() => scrollToSection("konservasi")}>Konservasi</a>
-            </li>
-          </>
-        ) : (
-          <li>
-            <Link to="/" onClick={() => setIsOpen(false)}>← Beranda</Link>
-          </li>
-        )}
         <li>
-          <a href="#" className="nav-cta" onClick={() => setIsOpen(false)}>
-            Jelajahi
-          </a>
+          <a onClick={() => handleNavClick("hero")}>Beranda</a>
+        </li>
+        <li>
+          <a onClick={() => handleNavClick("pulau-section")}>Pulau</a>
+        </li>
+        <li>
+          <a onClick={() => handleNavClick("konservasi")}>Konservasi</a>
         </li>
       </ul>
     </nav>
