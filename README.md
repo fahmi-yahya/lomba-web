@@ -13,4 +13,4 @@ Nusantara Wild adalah sebuah website untuk memberi edukasi tentang flora dan fau
 yang ada di 5 pulau terbesar di Indonesia berdasarkan hasil riset dari sumber-sumber di internet.
  
 ## Link Website 
-https://human.my.id
+https://nw.human.my.id
